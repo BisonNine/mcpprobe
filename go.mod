@@ -1,4 +1,4 @@
-module MCPProbe
+module go.bison9.com/mcpprobe
 
 go 1.27.0
 
