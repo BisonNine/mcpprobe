@@ -1,7 +1,7 @@
 .PHONY: build install
 
 BIN_DIR := bin
-BINARY := MCPProbe
+BINARY := probe
 INSTALL_DIR := $(HOME)/bin
 
 build:
@@ -11,4 +11,3 @@ build:
 install: build
 	mkdir -p $(INSTALL_DIR)
 	cp $(BIN_DIR)/$(BINARY) $(INSTALL_DIR)/$(BINARY)
-	ln -sfn $(INSTALL_DIR)/$(BINARY) $(INSTALL_DIR)/probe

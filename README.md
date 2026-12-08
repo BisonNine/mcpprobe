@@ -16,8 +16,8 @@ This utility is for testing MCP (Model Context Protocol) servers. MCPProbe enume
 
 ```bash
 # Clone the repository
-git clone https://github.com/PivotLLM/MCPProbe.git
-cd MCPProbe
+git clone https://github.com/BisonNine/mcpprobe.git
+cd mcpprobe
 
 # Build the application
 go build -o mcp-probe
