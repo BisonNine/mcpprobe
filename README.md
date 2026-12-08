@@ -1,6 +1,6 @@
 # MCPProbe
 
-This utility is for testing MCP (Model Context Protocol) servers. MCPProbe enumerates server capabilities and provides full tool calling functionality, allowing you to execute MCP tools directly from the command line and see their responses.
+This utility is for testing MCP (Model Context Protocol) servers. MCPProbe enumerates server capabilities and provides full tool calling functionality, allowing you to execute MCP tools directly from the command line and see their responses. While originally written for penetration testing, this tool has evolved significantly and we use it to automate MCP server regression testing.
 
 ## Features
 
@@ -20,29 +20,28 @@ git clone https://github.com/BisonNine/mcpprobe.git
 cd mcpprobe
 
 # Build the application
-go build -o mcp-probe
+go build -o probe
 ```
-
 ## Quick Start
 
 ```bash
 # 1. Test server connectivity and see all capabilities (SSE)
-./mcp-probe -url http://localhost:8000/sse
+probe -url http://localhost:8000/sse
 
 # 2. Test a local MCP server via stdio
-./mcp-probe -stdio ./my-mcp-server
+probe -stdio ./my-mcp-server
 
 # 3. List tool names only (minimal output)
-./mcp-probe -url http://localhost:8000/sse -list
+probe -url http://localhost:8000/sse -list
 
 # 4. List available tools with details
-./mcp-probe -url http://localhost:8000/sse -list-only
+probe -url http://localhost:8000/sse -list-only
 
 # 5. Call a specific tool
-./mcp-probe -url http://localhost:8000/sse -call "echo" -params '{"message":"Hello MCP!"}'
+probe -url http://localhost:8000/sse -call "echo" -params '{"message":"Hello MCP!"}'
 
 # 6. Interactive exploration
-./mcp-probe -url http://localhost:8000/sse -interactive
+probe -url http://localhost:8000/sse -interactive
 ```
 
 ## Usage Modes
@@ -52,31 +51,31 @@ MCPProbe operates in five modes:
 ### 1. Discovery Mode (Default)
 Tests the MCP server and reports all capabilities (tools, resources, prompts).
 ```bash
-./mcp-probe -url <server-url>
+probe -url <server-url>
 ```
 
 ### 2. List Mode (Minimal)
 Lists tool names only with minimal output:
 ```bash
-./mcp-probe -url <server-url> -list
+probe -url <server-url> -list
 ```
 
 ### 3. List-Only Mode (Detailed)
 Lists available tools with descriptions and schemas:
 ```bash
-./mcp-probe -url <server-url> -list-only
+probe -url <server-url> -list-only
 ```
 
 ### 4. Direct Tool Calling Mode
 Executes a specific tool with provided parameters.
 ```bash
-./mcp-probe -url <server-url> -call <tool-name> -params '<json>'
+probe -url <server-url> -call <tool-name> -params '<json>'
 ```
 
 ### 5. Interactive Mode
 Provides a guided interface for exploring and testing tools.
 ```bash
-./mcp-probe -url <server-url> -interactive
+probe -url <server-url> -interactive
 ```
 
 ## Command-Line Options
@@ -109,47 +108,47 @@ MCPProbe supports various authentication methods through the `-headers` flag:
 #### Bearer Token Authentication
 ```bash
 # Bearer token
-./mcp-probe -url http://api.example.com/mcp \
+probe -url http://api.example.com/mcp \
   -headers "Authorization:Bearer YOUR_TOKEN_HERE"
 ```
 
 #### API Key Authentication
 ```bash
 # Standard X-API-Key header
-./mcp-probe -url http://api.example.com/mcp \
+probe -url http://api.example.com/mcp \
   -headers "X-API-Key:sk-1234567890abcdef"
 
 # Custom API key header
-./mcp-probe -url http://api.example.com/mcp \
+probe -url http://api.example.com/mcp \
   -headers "Api-Token:your-secret-key"
 ```
 
 #### Basic Authentication
 ```bash
 # Basic auth (base64 encoded username:password)
-./mcp-probe -url http://api.example.com/mcp \
+probe -url http://api.example.com/mcp \
   -headers "Authorization:Basic dXNlcm5hbWU6cGFzc3dvcmQ="
 ```
 
 #### Multiple Headers
 ```bash
 # Combine authentication with other headers
-./mcp-probe -url http://api.example.com/mcp \
+probe -url http://api.example.com/mcp \
   -headers "Authorization:Bearer token123,X-API-Key:backup-key,Content-Type:application/json"
 
 # API key with additional headers
-./mcp-probe -url http://api.example.com/mcp \
+probe -url http://api.example.com/mcp \
   -headers "X-API-Key:secret,X-Client-ID:myclient,Accept:application/json"
 ```
 
 #### Custom Authentication Headers
 ```bash
 # Custom authentication scheme
-./mcp-probe -url http://api.example.com/mcp \
+probe -url http://api.example.com/mcp \
   -headers "X-Custom-Auth:custom-token-format"
 
 # Multiple authentication methods (if server supports fallback)
-./mcp-probe -url http://api.example.com/mcp \
+probe -url http://api.example.com/mcp \
   -headers "Authorization:Bearer primary-token,X-API-Key:fallback-key"
 ```
 
@@ -157,13 +156,13 @@ MCPProbe supports various authentication methods through the `-headers` flag:
 
 ```bash
 # Test an SSE server (default transport)
-./mcp-probe -url http://localhost:8000/sse
+probe -url http://localhost:8000/sse
 
 # Test an HTTP server
-./mcp-probe -url http://localhost:8000/mcp -transport http
+probe -url http://localhost:8000/mcp -transport http
 
 # Test with extended timeout for slow servers
-./mcp-probe -url http://localhost:8000/sse -timeout 60s
+probe -url http://localhost:8000/sse -timeout 60s
 ```
 
 ### Stdio Transport (Local Servers)
@@ -172,22 +171,22 @@ The stdio transport allows you to test local MCP servers by spawning them as sub
 
 ```bash
 # Test a local MCP server binary
-./mcp-probe -stdio ./my-mcp-server
+probe -stdio ./my-mcp-server
 
 # Test with arguments (comma-separated)
-./mcp-probe -stdio python -args "-m,my_mcp_module"
+probe -stdio python -args "-m,my_mcp_module"
 
 # Test with arguments and environment variables
-./mcp-probe -stdio ./my-server -args "--port,8080,--debug" -env "LOG_LEVEL=debug,API_KEY=secret"
+probe -stdio ./my-server -args "--port,8080,--debug" -env "LOG_LEVEL=debug,API_KEY=secret"
 
 # Interactive mode with a local server
-./mcp-probe -stdio ./my-server -interactive
+probe -stdio ./my-server -interactive
 
 # Call a specific tool on a local server
-./mcp-probe -stdio ./my-server -call "get_data" -params '{"id": 1}'
+probe -stdio ./my-server -call "get_data" -params '{"id": 1}'
 
 # Complex example: local server with auth proxy arguments
-./mcp-probe -stdio ./mcprelay -args "-url,http://127.0.0.1:8888/sse,-headers,{\"Authorization\":\"Bearer YOUR_TOKEN\"}" -verbose
+probe -stdio ./mcprelay -args "-url,http://127.0.0.1:8888/sse,-headers,{\"Authorization\":\"Bearer YOUR_TOKEN\"}" -verbose
 ```
 
 **Stdio-specific options:**
@@ -199,16 +198,16 @@ The stdio transport allows you to test local MCP servers by spawning them as sub
 
 ```bash
 # List tool names only (minimal output)
-./mcp-probe -url http://localhost:8000/sse -list
+probe -url http://localhost:8000/sse -list
 
 # List all available tools with descriptions
-./mcp-probe -url http://localhost:8000/sse -list-only
+probe -url http://localhost:8000/sse -list-only
 
 # List tools with full schema information
-./mcp-probe -url http://localhost:8000/sse -list-only -verbose
+probe -url http://localhost:8000/sse -list-only -verbose
 
 # List tools from authenticated server
-./mcp-probe -url http://api.example.com/mcp -list-only \
+probe -url http://api.example.com/mcp -list-only \
   -headers "Authorization:Bearer YOUR_TOKEN"
 ```
 
@@ -216,42 +215,42 @@ The stdio transport allows you to test local MCP servers by spawning them as sub
 
 ```bash
 # Call a tool without parameters
-./mcp-probe -url http://localhost:8000/sse -call "get_time"
+probe -url http://localhost:8000/sse -call "get_time"
 
 # Call with simple parameters
-./mcp-probe -url http://localhost:8000/sse \
+probe -url http://localhost:8000/sse \
   -call "echo" \
   -params '{"message":"Hello, MCP!"}'
 
 # Call with authentication
-./mcp-probe -url http://api.example.com/mcp \
+probe -url http://api.example.com/mcp \
   -headers "Authorization:Bearer YOUR_TOKEN" \
   -call "get_user_data" \
   -params '{"user_id":"12345"}'
 
 # Call with API key authentication
-./mcp-probe -url http://api.example.com/mcp \
+probe -url http://api.example.com/mcp \
   -headers "X-API-Key:your-api-key" \
   -call "fetch_records" \
   -params '{"limit":10}'
 
 # Call with numeric parameters
-./mcp-probe -url http://localhost:8000/sse \
+probe -url http://localhost:8000/sse \
   -call "calculate" \
   -params '{"operation":"multiply","x":7,"y":9}'
 
 # Call with complex nested parameters
-./mcp-probe -url http://localhost:8000/sse \
+probe -url http://localhost:8000/sse \
   -call "search_documents" \
   -params '{"query":"machine learning","filters":{"type":"pdf","date_range":{"start":"2024-01-01","end":"2024-12-31"},"max_results":10}}'
 
 # Call with array parameters
-./mcp-probe -url http://localhost:8000/sse \
+probe -url http://localhost:8000/sse \
   -call "process_batch" \
   -params '{"items":["item1","item2","item3"],"options":{"parallel":true}}'
 
 # Call with extended timeout for long-running tools
-./mcp-probe -url http://localhost:8000/sse \
+probe -url http://localhost:8000/sse \
   -call "analyze_large_dataset" \
   -params '{"dataset_id":"12345"}' \
   -call-timeout 10m
@@ -261,14 +260,14 @@ The stdio transport allows you to test local MCP servers by spawning them as sub
 
 ```bash
 # Start interactive mode
-./mcp-probe -url http://localhost:8000/sse -interactive
+probe -url http://localhost:8000/sse -interactive
 
 # Interactive mode with authentication
-./mcp-probe -url http://api.example.com/mcp -interactive \
+probe -url http://api.example.com/mcp -interactive \
   -headers "Authorization:Bearer YOUR_TOKEN"
 
 # Interactive mode with extended tool timeout for long operations
-./mcp-probe -url http://localhost:8000/sse -interactive -call-timeout 10m
+probe -url http://localhost:8000/sse -interactive -call-timeout 10m
 ```
 
 #### Interactive Mode Commands:
@@ -314,12 +313,12 @@ Exiting interactive mode...
 #### Testing a Filesystem MCP Server
 ```bash
 # List files in a directory
-./mcp-probe -url http://localhost:8000/sse \
+probe -url http://localhost:8000/sse \
   -call "list_directory" \
   -params '{"path":"/home/user/documents","recursive":false}'
 
 # Read a file
-./mcp-probe -url http://localhost:8000/sse \
+probe -url http://localhost:8000/sse \
   -call "read_file" \
   -params '{"path":"/home/user/documents/readme.txt"}'
 ```
@@ -327,7 +326,7 @@ Exiting interactive mode...
 #### Testing a Database MCP Server
 ```bash
 # Execute a query
-./mcp-probe -url http://localhost:8000/sse \
+probe -url http://localhost:8000/sse \
   -call "execute_query" \
   -params '{"query":"SELECT * FROM users WHERE active = true","limit":10}'
 ```
@@ -335,7 +334,7 @@ Exiting interactive mode...
 #### Testing an AI/LLM MCP Server
 ```bash
 # Generate text
-./mcp-probe -url http://localhost:8000/sse \
+probe -url http://localhost:8000/sse \
   -call "generate_text" \
   -params '{"prompt":"Write a haiku about programming","max_tokens":50,"temperature":0.7}'
 ```
@@ -417,28 +416,28 @@ Failed to call tool 'nonexistent':
 ```bash
 # Error: Tool 'badname' not found
 # Solution: Use -list-only to see available tools
-./mcp-probe -url http://localhost:8000/sse -list-only
+probe -url http://localhost:8000/sse -list-only
 ```
 
 #### Invalid JSON Parameters
 ```bash
 # Error: failed to parse parameters JSON: invalid character
 # Solution: Ensure JSON is properly quoted and formatted
-./mcp-probe -url http://localhost:8000/sse -call "echo" -params '{"message":"test"}'
+probe -url http://localhost:8000/sse -call "echo" -params '{"message":"test"}'
 ```
 
 #### Timeout Issues
 ```bash
 # Error: context deadline exceeded during initialization/connection
 # Solution: Increase connection timeout for slow servers
-./mcp-probe -url http://localhost:8000/sse -timeout 60s
+probe -url http://localhost:8000/sse -timeout 60s
 
 # Error: context deadline exceeded during tool call
 # Solution: Increase tool call timeout for long-running tools
-./mcp-probe -url http://localhost:8000/sse -call "long_task" -call-timeout 10m
+probe -url http://localhost:8000/sse -call "long_task" -call-timeout 10m
 
 # Both timeouts can be adjusted independently
-./mcp-probe -url http://localhost:8000/sse -timeout 60s -call-timeout 15m -interactive
+probe -url http://localhost:8000/sse -timeout 60s -call-timeout 15m -interactive
 ```
 
 **Understanding Timeouts:**
@@ -516,10 +515,16 @@ Different shells handle quotes differently:
 
 ## Copyright and license
 
-Copyright (c) 2025-2026 by Tenebris Technologies Inc. This software is licensed under the MIT License. Please see LICENSE for details.
+Copyright (c) 2025-2026 Bison9 Software, a division of Tenebris Technologies Inc.
+
+This software is licensed under the MIT License. Please see `LICENSE` for details.
+
+## Trademarks
+
+Any trademarks referenced are the property of their respective owners, used for identification only, and do not imply sponsorship, endorsement, or affiliation.
 
 ## No Warranty (zilch, none, void, nil, null, "", {}, 0x00, 0b00000000, EOF)
 
 THIS SOFTWARE IS PROVIDED “AS IS,” WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT HOLDERS OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Made in Canada
+Made in Canada with internationally sourced components.
