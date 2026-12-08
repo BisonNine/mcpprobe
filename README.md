@@ -4,7 +4,7 @@ This utility is for testing MCP (Model Context Protocol) servers. MCPProbe enume
 
 ## Features
 
-- **Multiple Transport Modes**: Supports HTTP, SSE (Server-Sent Events), and stdio connections
+- **Multiple Transport Modes**: Supports streamable HTTP (the default), stdio, and deprecated SSE (Server-Sent Events) connections
 - **Initialization Handshake**: Performs proper MCP protocol initialization
 - **Capability Discovery**: Reports on server capabilities (tools, resources, prompts)
 - **Tool Calling**: Execute MCP tools directly from the command line with parameters
@@ -24,24 +24,58 @@ go build -o probe
 ```
 ## Quick Start
 
-```bash
-# 1. Test server connectivity and see all capabilities (SSE)
-probe -url http://localhost:8000/sse
+### Testing streamable HTTP servers
 
-# 2. Test a local MCP server via stdio
+Streamable HTTP is the modern MCP transport and the default, so no transport flag is needed. You can also specify it explicitly with `-transport http`.
+
+```bash
+# 1. Test server connectivity and see all capabilities
+probe -url http://localhost:8000/mcp
+
+# 2. List tool names only (minimal output)
+probe -url http://localhost:8000/mcp -list
+
+# 3. List available tools with details
+probe -url http://localhost:8000/mcp -list-only
+
+# 4. Call a specific tool
+probe -url http://localhost:8000/mcp -call "echo" -params '{"message":"Hello MCP!"}'
+
+# 5. Interactive exploration
+probe -url http://localhost:8000/mcp -interactive
+```
+
+### Testing local servers over stdio
+
+MCPProbe starts the server as a subprocess and talks to it over stdin and stdout.
+
+```bash
+# 1. Test server connectivity and see all capabilities
 probe -stdio ./my-mcp-server
 
-# 3. List tool names only (minimal output)
-probe -url http://localhost:8000/sse -list
+# 2. Pass arguments to the server and call a specific tool
+probe -stdio ./my-mcp-server -args "-config=config.json" -call "list_items"
+```
 
-# 4. List available tools with details
-probe -url http://localhost:8000/sse -list-only
+### Testing deprecated SSE servers
 
-# 5. Call a specific tool
-probe -url http://localhost:8000/sse -call "echo" -params '{"message":"Hello MCP!"}'
+SSE (Server-Sent Events) is deprecated in the MCP specification. To test a server that still uses it, specify `-transport sse`.
 
-# 6. Interactive exploration
-probe -url http://localhost:8000/sse -interactive
+```bash
+# 1. Test server connectivity and see all capabilities
+probe -url http://localhost:8000/sse -transport sse
+
+# 2. List tool names only (minimal output)
+probe -url http://localhost:8000/sse -transport sse -list
+
+# 3. List available tools with details
+probe -url http://localhost:8000/sse -transport sse -list-only
+
+# 4. Call a specific tool
+probe -url http://localhost:8000/sse -transport sse -call "echo" -params '{"message":"Hello MCP!"}'
+
+# 5. Interactive exploration
+probe -url http://localhost:8000/sse -transport sse -interactive
 ```
 
 ## Usage Modes
@@ -82,11 +116,11 @@ probe -url <server-url> -interactive
 
 | Option          | Description                                                                                                                                                                             | Default            |
 |-----------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------|
-| `-url`          | MCP server URL (required for SSE/HTTP)                                                                                                                                                  | -                  |
+| `-url`          | MCP server URL (required for streamable HTTP and SSE)                                                                                                                                   | -                  |
 | `-stdio`        | Path to local MCP server executable (enables stdio transport)                                                                                                                           | -                  |
 | `-args`         | Arguments for stdio server (comma-separated)                                                                                                                                            | -                  |
 | `-env`          | Environment variables for stdio server (KEY=VALUE,...)                                                                                                                                  | -                  |
-| `-transport`    | Transport mode: 'sse' or 'http' (for URL-based connections)                                                                                                                             | `sse`              |
+| `-transport`    | Transport mode for URL-based connections: 'http' (streamable HTTP) or 'sse' (deprecated)                                                                                                | `http`             |
 | `-call`         | Name of the tool to call                                                                                                                                                                | -                  |
 | `-params`       | JSON string of parameters for tool call                                                                                                                                                 | `{}`               |
 | `-list`         | List tool names only (minimal output)                                                                                                                                                   | `false`            |
@@ -96,8 +130,11 @@ probe -url <server-url> -interactive
 | `-timeout`      | Connection timeout for initialization and listing                                                                                                                                       | `30s`              |
 | `-call-timeout` | Timeout for tool call execution                                                                                                                                                         | `300s` (5 minutes) |
 | `-verbose`      | Enable verbose output                                                                                                                                                                   | `true`             |
+| `-debug`        | Enable debug output showing raw MCP (JSON-RPC) messages                                                                                                                                 | `false`            |
+| `-repeat`       | Number of times to repeat the tool call (for load testing)                                                                                                                              | `1`                |
+| `-concurrent`   | Number of concurrent workers for load testing (use with `-repeat`)                                                                                                                      | `1`                |
 
-**Note:** Either `-url` or `-stdio` must be provided. The `-headers` and `-transport` options only apply to URL-based connections (SSE/HTTP).
+**Note:** Either `-url` or `-stdio` must be provided. The `-headers` and `-transport` options only apply to URL-based connections (streamable HTTP and SSE).
 
 ## Detailed Examples
 
@@ -155,14 +192,17 @@ probe -url http://api.example.com/mcp \
 ### Basic Server Testing
 
 ```bash
-# Test an SSE server (default transport)
-probe -url http://localhost:8000/sse
+# Test a streamable HTTP server (default transport)
+probe -url http://localhost:8000/mcp
 
-# Test an HTTP server
+# Specify streamable HTTP explicitly
 probe -url http://localhost:8000/mcp -transport http
 
+# Test a deprecated SSE server
+probe -url http://localhost:8000/sse -transport sse
+
 # Test with extended timeout for slow servers
-probe -url http://localhost:8000/sse -timeout 60s
+probe -url http://localhost:8000/mcp -timeout 60s
 ```
 
 ### Stdio Transport (Local Servers)
@@ -186,7 +226,7 @@ probe -stdio ./my-server -interactive
 probe -stdio ./my-server -call "get_data" -params '{"id": 1}'
 
 # Complex example: local server with auth proxy arguments
-probe -stdio ./mcprelay -args "-url,http://127.0.0.1:8888/sse,-headers,{\"Authorization\":\"Bearer YOUR_TOKEN\"}" -verbose
+probe -stdio ./mcprelay -args "-url,http://127.0.0.1:8888/mcp,-headers,{\"Authorization\":\"Bearer YOUR_TOKEN\"}" -verbose
 ```
 
 **Stdio-specific options:**
@@ -198,13 +238,13 @@ probe -stdio ./mcprelay -args "-url,http://127.0.0.1:8888/sse,-headers,{\"Author
 
 ```bash
 # List tool names only (minimal output)
-probe -url http://localhost:8000/sse -list
+probe -url http://localhost:8000/mcp -list
 
 # List all available tools with descriptions
-probe -url http://localhost:8000/sse -list-only
+probe -url http://localhost:8000/mcp -list-only
 
 # List tools with full schema information
-probe -url http://localhost:8000/sse -list-only -verbose
+probe -url http://localhost:8000/mcp -list-only -verbose
 
 # List tools from authenticated server
 probe -url http://api.example.com/mcp -list-only \
@@ -215,10 +255,10 @@ probe -url http://api.example.com/mcp -list-only \
 
 ```bash
 # Call a tool without parameters
-probe -url http://localhost:8000/sse -call "get_time"
+probe -url http://localhost:8000/mcp -call "get_time"
 
 # Call with simple parameters
-probe -url http://localhost:8000/sse \
+probe -url http://localhost:8000/mcp \
   -call "echo" \
   -params '{"message":"Hello, MCP!"}'
 
@@ -235,22 +275,22 @@ probe -url http://api.example.com/mcp \
   -params '{"limit":10}'
 
 # Call with numeric parameters
-probe -url http://localhost:8000/sse \
+probe -url http://localhost:8000/mcp \
   -call "calculate" \
   -params '{"operation":"multiply","x":7,"y":9}'
 
 # Call with complex nested parameters
-probe -url http://localhost:8000/sse \
+probe -url http://localhost:8000/mcp \
   -call "search_documents" \
   -params '{"query":"machine learning","filters":{"type":"pdf","date_range":{"start":"2024-01-01","end":"2024-12-31"},"max_results":10}}'
 
 # Call with array parameters
-probe -url http://localhost:8000/sse \
+probe -url http://localhost:8000/mcp \
   -call "process_batch" \
   -params '{"items":["item1","item2","item3"],"options":{"parallel":true}}'
 
 # Call with extended timeout for long-running tools
-probe -url http://localhost:8000/sse \
+probe -url http://localhost:8000/mcp \
   -call "analyze_large_dataset" \
   -params '{"dataset_id":"12345"}' \
   -call-timeout 10m
@@ -260,14 +300,14 @@ probe -url http://localhost:8000/sse \
 
 ```bash
 # Start interactive mode
-probe -url http://localhost:8000/sse -interactive
+probe -url http://localhost:8000/mcp -interactive
 
 # Interactive mode with authentication
 probe -url http://api.example.com/mcp -interactive \
   -headers "Authorization:Bearer YOUR_TOKEN"
 
 # Interactive mode with extended tool timeout for long operations
-probe -url http://localhost:8000/sse -interactive -call-timeout 10m
+probe -url http://localhost:8000/mcp -interactive -call-timeout 10m
 ```
 
 #### Interactive Mode Commands:
@@ -313,12 +353,12 @@ Exiting interactive mode...
 #### Testing a Filesystem MCP Server
 ```bash
 # List files in a directory
-probe -url http://localhost:8000/sse \
+probe -url http://localhost:8000/mcp \
   -call "list_directory" \
   -params '{"path":"/home/user/documents","recursive":false}'
 
 # Read a file
-probe -url http://localhost:8000/sse \
+probe -url http://localhost:8000/mcp \
   -call "read_file" \
   -params '{"path":"/home/user/documents/readme.txt"}'
 ```
@@ -326,7 +366,7 @@ probe -url http://localhost:8000/sse \
 #### Testing a Database MCP Server
 ```bash
 # Execute a query
-probe -url http://localhost:8000/sse \
+probe -url http://localhost:8000/mcp \
   -call "execute_query" \
   -params '{"query":"SELECT * FROM users WHERE active = true","limit":10}'
 ```
@@ -334,7 +374,7 @@ probe -url http://localhost:8000/sse \
 #### Testing an AI/LLM MCP Server
 ```bash
 # Generate text
-probe -url http://localhost:8000/sse \
+probe -url http://localhost:8000/mcp \
   -call "generate_text" \
   -params '{"prompt":"Write a haiku about programming","max_tokens":50,"temperature":0.7}'
 ```
@@ -346,11 +386,11 @@ MCPProbe provides clear, structured output for different modes:
 ### Discovery Mode Output
 ```
 === MCP Server Test Tool ===
-Server URL: http://localhost:8000/sse
-Transport: sse
+Server URL: http://localhost:8000/mcp
+Transport: http
 Timeout: 30s
 
-Creating SSE client...
+Creating HTTP client...
 Starting client connection...
 Client connection started successfully
 
@@ -416,28 +456,28 @@ Failed to call tool 'nonexistent':
 ```bash
 # Error: Tool 'badname' not found
 # Solution: Use -list-only to see available tools
-probe -url http://localhost:8000/sse -list-only
+probe -url http://localhost:8000/mcp -list-only
 ```
 
 #### Invalid JSON Parameters
 ```bash
 # Error: failed to parse parameters JSON: invalid character
 # Solution: Ensure JSON is properly quoted and formatted
-probe -url http://localhost:8000/sse -call "echo" -params '{"message":"test"}'
+probe -url http://localhost:8000/mcp -call "echo" -params '{"message":"test"}'
 ```
 
 #### Timeout Issues
 ```bash
 # Error: context deadline exceeded during initialization/connection
 # Solution: Increase connection timeout for slow servers
-probe -url http://localhost:8000/sse -timeout 60s
+probe -url http://localhost:8000/mcp -timeout 60s
 
 # Error: context deadline exceeded during tool call
 # Solution: Increase tool call timeout for long-running tools
-probe -url http://localhost:8000/sse -call "long_task" -call-timeout 10m
+probe -url http://localhost:8000/mcp -call "long_task" -call-timeout 10m
 
 # Both timeouts can be adjusted independently
-probe -url http://localhost:8000/sse -timeout 60s -call-timeout 15m -interactive
+probe -url http://localhost:8000/mcp -timeout 60s -call-timeout 15m -interactive
 ```
 
 **Understanding Timeouts:**

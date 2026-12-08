@@ -103,7 +103,7 @@ func (l *loggingReadCloser) Close() error {
 
 const (
 	ProgName = "MCPProbe"
-	ProgVer  = "1.1.1"
+	ProgVer  = "1.1.2"
 )
 
 func main() {
